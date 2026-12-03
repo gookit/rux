@@ -34,6 +34,11 @@ type Router struct {
 	namedRoutes map[string]*Route
 	routeList   []*Route
 
+	// expandedRoutes holds the concrete-path Route clones produced by
+	// optional-segment expansion. They are registered in the trees but are
+	// not routeList entries, so Freeze must merge their chains too.
+	expandedRoutes []*Route
+
 	// Global middleware. Frozen into each route's finalChain on Freeze().
 	globalChain HandlersChain
 
@@ -148,15 +153,24 @@ func (r *Router) Freeze() {
 
 // buildFrozen does the actual Freeze work, then marks the router frozen.
 func (r *Router) buildFrozen() {
-	for _, route := range r.routeList {
+	mergeChain := func(route *Route) {
 		if len(r.globalChain) == 0 {
 			route.finalChain = route.chain
-			continue
+			return
 		}
 		merged := make(HandlersChain, 0, len(r.globalChain)+len(route.chain))
 		merged = append(merged, r.globalChain...)
 		merged = append(merged, route.chain...)
 		route.finalChain = merged
+	}
+
+	for _, route := range r.routeList {
+		mergeChain(route)
+	}
+	// Optional-segment clones are registered in the trees but live outside
+	// routeList, so they need the same global-chain merge.
+	for _, route := range r.expandedRoutes {
+		mergeChain(route)
 	}
 
 	// Fallback responses run the global chain too: unmatched paths and method
@@ -310,6 +324,7 @@ func (r *Router) appendRoute(route *Route) {
 			expandedRoute := *route
 			expandedRoute.path = normalizePath(expandedPath)
 			r.registerSingleRoute(&expandedRoute)
+			r.expandedRoutes = append(r.expandedRoutes, &expandedRoute)
 		}
 		return
 	}
