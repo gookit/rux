@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- **core**: a route with an optional segment (`/posts[/{id}]`) is expanded into concrete paths that are
+  registered in the trees but are not kept in the route list, so `Freeze` never merged the global
+  middleware into their chains: `/posts` and `/posts/42` dispatched the route handlers without the
+  global chain (auth, logging). The expanded routes get the same merge as the listed ones now
+  ([#194](https://github.com/gookit/rux/pull/194)).
+
 ## v2.1.4 — 2026-10-30
 
 ### Fixed
