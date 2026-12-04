@@ -94,6 +94,26 @@ func TestRouter_OptionalSegment_ExpandsToTwoRoutes(t *testing.T) {
 	assert.Eq(t, "42", ps.Get("id"))
 }
 
+// Every path produced by optional-segment expansion must actually dispatch its
+// handler chain (route handlers + global middleware just like a plain route).
+func TestRouter_OptionalSegment_DispatchesBothPaths(t *testing.T) {
+	var order []string
+	r := New()
+	r.Use(func(c *Context) { order = append(order, "global"); c.Next() })
+	r.GET("/posts[/{id}]", func(c *Context) {
+		order = append(order, "main:"+c.Param("id"))
+		c.Text(200, "ok")
+	})
+
+	for _, p := range []string{"/posts", "/posts/42"} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", p, nil))
+		assert.Eq(t, 200, w.Code, "path=%s", p)
+		assert.Eq(t, "ok", w.Body.String(), "path=%s", p)
+	}
+	assert.Eq(t, []string{"global", "main:", "global", "main:42"}, order)
+}
+
 func TestRouter_OptionalSegment_InvalidPosition_Panics(t *testing.T) {
 	r := New()
 	assert.Panics(t, func() {
