@@ -17,6 +17,9 @@ var (
 	FallbackType = httpctype.MIMEText
 )
 
+// anyType is the Accept value for "any type". curl and most HTTP clients send it by default.
+const anyType = "*/*"
+
 // Renderer interface
 type Renderer interface {
 	Render(w http.ResponseWriter, obj any) error
@@ -77,6 +80,10 @@ func Auto(w http.ResponseWriter, r *http.Request, obj any) (err error) {
 	var handled bool
 	// auto render response by Accept type.
 	for _, accept := range accepts {
+		if accept == anyType {
+			accept = FallbackType
+		}
+
 		switch accept {
 		case httpctype.MIMEJSON:
 			err = JSON(w, obj)

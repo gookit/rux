@@ -268,6 +268,22 @@ func TestResponder_Auto_FallbackContentType(t *testing.T) {
 	assert.Eq(t, "application/json; charset=utf-8", w.Header().Get("Content-Type"))
 }
 
+func TestResponder_Auto_AnyType(t *testing.T) {
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("Accept", "*/*")
+
+	w := httptest.NewRecorder()
+	assert.NoErr(t, New().Auto(w, req, "hello"))
+	assert.Eq(t, "hello", w.Body.String())
+	assert.Eq(t, "text/plain; charset=utf-8", w.Header().Get("Content-Type"))
+
+	// use the configured fallback type
+	r := New(func(o *Options) { o.ContentType = "application/json" })
+	w = httptest.NewRecorder()
+	assert.NoErr(t, r.Auto(w, req, map[string]string{"a": "b"}))
+	assert.Eq(t, "application/json; charset=utf-8", w.Header().Get("Content-Type"))
+}
+
 func TestPackageProxy_JSONStatus(t *testing.T) {
 	// std must work without explicit New().
 	w := httptest.NewRecorder()

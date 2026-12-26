@@ -270,16 +270,21 @@ func (r *Responder) HTMLText(w http.ResponseWriter, status int, html string) err
 // HTML responses require a non-empty tplName and a configured TemplateRenderer.
 // Returns an error when none of the accepted types are supported.
 func (r *Responder) Auto(w http.ResponseWriter, req *http.Request, data any, tplName ...string) error {
+	fallback := r.opts.ContentType
+	if fallback == "" {
+		fallback = FallbackType
+	}
+
 	accepts := httpreq.ParseAccept(req.Header.Get("Accept"))
 	if len(accepts) == 0 {
-		fallback := r.opts.ContentType
-		if fallback == "" {
-			fallback = FallbackType
-		}
 		accepts = []string{fallback}
 	}
 
 	for _, accept := range accepts {
+		if accept == anyType {
+			accept = fallback
+		}
+
 		switch accept {
 		case httpctype.MIMEJSON:
 			return r.JSON(w, http.StatusOK, data)
