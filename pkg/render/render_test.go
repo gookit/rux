@@ -189,6 +189,23 @@ func TestAuto_FallbackTypeWhenNoAccept(t *testing.T) {
 	assert.Eq(t, "x", w.Body.String())
 }
 
+func TestAuto_AnyType(t *testing.T) {
+	for _, accept := range []string{"*/*", "image/png, */*;q=0.8"} {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("Accept", accept)
+		assert.NoErr(t, Auto(w, req, "x"))
+		assert.Eq(t, "x", w.Body.String())
+	}
+
+	// a listed type goes before "any type"
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("Accept", "application/json, */*;q=0.1")
+	assert.NoErr(t, Auto(w, req, map[string]int{"n": 7}))
+	assert.StrContains(t, w.Header().Get("Content-Type"), "application/json")
+}
+
 func TestAuto_Unsupported_ReturnsError(t *testing.T) {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest("GET", "/", nil)
