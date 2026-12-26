@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- **render**: `Auto` compared each `Accept` value with the known MIME types, so `Accept: */*`
+  (the default header of curl and many HTTP clients) failed with
+  `no supported Accept type in [*/*]`. `*/*` now means the fallback type (`FallbackType` or
+  `Options.ContentType`), and its position in the list still counts, so `application/json, */*;q=0.1`
+  gives JSON ([#196](https://github.com/gookit/rux/pull/196)).
+
 ## v2.1.5 — 2026-12-04
 
 ### Fixed
