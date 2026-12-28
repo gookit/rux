@@ -89,6 +89,23 @@ func TestEncode_MultiLineData(t *testing.T) {
 	assert.Eq(t, want, string(body))
 }
 
+func TestEncode_DataLineEndings(t *testing.T) {
+	srv := startSSE(t, nil, func(send sse.SendFunc, _ <-chan struct{}) error {
+		return send(sse.Event{Data: "one\rtwo\r\nthree\n\rfour\r"})
+	})
+
+	resp, err := http.Get(srv.URL + "/events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	assert.NoErr(t, err)
+
+	want := ": connected\n\ndata: one\ndata: two\ndata: three\ndata: \ndata: four\ndata: \n\n"
+	assert.Eq(t, want, string(body))
+}
+
 func TestEncode_EmptyDataIsHeartbeat(t *testing.T) {
 	srv := startSSE(t, nil, func(send sse.SendFunc, done <-chan struct{}) error {
 		_ = send(sse.Event{})

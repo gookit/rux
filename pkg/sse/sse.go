@@ -365,7 +365,10 @@ func writeEvent(w io.Writer, e Event) error {
 	if e.Data == "" {
 		b.WriteString("data: \n")
 	} else {
-		for _, line := range strings.Split(e.Data, "\n") {
+		// Normalize CRLF first so each SSE line ending produces one data field break.
+		data := strings.ReplaceAll(e.Data, "\r\n", "\n")
+		data = strings.ReplaceAll(data, "\r", "\n")
+		for _, line := range strings.Split(data, "\n") {
 			b.WriteString("data: ")
 			b.WriteString(line)
 			b.WriteByte('\n')
