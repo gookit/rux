@@ -68,7 +68,8 @@ func Blob(w http.ResponseWriter, contentType string, data []byte) (err error) {
 	return
 }
 
-// Auto render data to response
+// Auto renders JSON, plain text or XML according to the Accept header.
+// Use Responder.Auto with a template to negotiate HTML.
 func Auto(w http.ResponseWriter, r *http.Request, obj any) (err error) {
 	accepts := httpreq.ParseAccept(r.Header.Get("Accept"))
 
@@ -87,8 +88,6 @@ func Auto(w http.ResponseWriter, r *http.Request, obj any) (err error) {
 		switch accept {
 		case httpctype.MIMEJSON:
 			err = JSON(w, obj)
-			handled = true
-		case httpctype.MIMEHTML:
 			handled = true
 		case httpctype.MIMEText:
 			err = responseText(w, obj)

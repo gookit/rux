@@ -212,3 +212,15 @@ func TestAuto_Unsupported_ReturnsError(t *testing.T) {
 	req.Header.Set("Accept", "application/protobuf")
 	assert.Err(t, Auto(w, req, nil))
 }
+
+func TestAuto_SkipUnsupportedHTML(t *testing.T) {
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("Accept", "text/html, application/json;q=0.8")
+	w := httptest.NewRecorder()
+	assert.NoErr(t, Auto(w, req, map[string]int{"n": 7}))
+	assert.StrContains(t, w.Header().Get("Content-Type"), "application/json")
+	assert.Eq(t, "{\"n\":7}\n", w.Body.String())
+
+	req.Header.Set("Accept", "text/html")
+	assert.Err(t, Auto(httptest.NewRecorder(), req, "hello"))
+}
