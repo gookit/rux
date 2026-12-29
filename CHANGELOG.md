@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- **render**: package-level `Auto` marked `text/html` as handled without writing a body, so
+  `Accept: text/html, application/json;q=0.8` returned nil and an empty response. It skips HTML now
+  so it can select JSON, or returns the unsupported-type error when HTML is the only choice;
+  template rendering through `Responder.Auto` is unchanged
+  ([#198](https://github.com/gookit/rux/pull/198)).
 - **render**: `Auto` compared each `Accept` value with the known MIME types, so `Accept: */*`
   (the default header of curl and many HTTP clients) failed with
   `no supported Accept type in [*/*]`. `*/*` now means the fallback type (`FallbackType` or
