@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- **core**: `BuildRequestURL.Build` appended the per-call parameters to the builder's own
+  queries/params maps, so a later `Build()` reused the previous call's values. The maps are copied
+  per call now
+  ([#199](https://github.com/gookit/rux/pull/199)).
 - **render**: package-level `Auto` marked `text/html` as handled without writing a body, so
   `Accept: text/html, application/json;q=0.8` returned nil and an empty response. It skips HTML now
   so it can select JSON, or returns the unsupported-type error when HTML is the only choice;
