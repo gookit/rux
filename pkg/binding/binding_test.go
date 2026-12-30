@@ -92,6 +92,68 @@ func TestHeaderBinder_Bind(t *testing.T) {
 	testBoundedUserIsOK(is, err, u)
 }
 
+func TestHeaderBinder_Bind_realRequest(t *testing.T) {
+	type Trace struct {
+		RequestID string `header:"X-Request-ID"`
+	}
+	type headers struct {
+		Trace
+		Token  string   `header:"x-token"`
+		Limit  int      `header:"X-Limit"`
+		Accept []string `header:"accept"`
+		Skip   string   `header:"-"`
+	}
+
+	req, err := http.NewRequest("GET", "/", nil)
+	assert.NoErr(t, err)
+	req.Header.Set("User-Agent", "curl/8.5.0")
+	req.Header.Set("Skip", "no")
+	req.Header.Set("X-Request-ID", "r1")
+	req.Header.Set("X-Token", "abc")
+	req.Header.Set("X-Limit", "20")
+	req.Header.Add("Accept", "text/html")
+	req.Header.Add("Accept", "application/json")
+
+	want := headers{
+		Trace:  Trace{RequestID: "r1"},
+		Token:  "abc",
+		Limit:  20,
+		Accept: []string{"text/html", "application/json"},
+	}
+
+	t.Run("Bind", func(t *testing.T) {
+		var got headers
+		assert.NoErr(t, binding.Header.Bind(req, &got))
+		assert.Eq(t, want, got)
+		assert.Eq(t, want.Accept, req.Header.Values("Accept"), "the request headers are not changed")
+	})
+
+	t.Run("BindValues", func(t *testing.T) {
+		var got headers
+		assert.NoErr(t, binding.Header.BindValues(req.Header, &got))
+		assert.Eq(t, want, got)
+	})
+
+	t.Run("invalid value", func(t *testing.T) {
+		bad := req.Clone(req.Context())
+		bad.Header.Set("X-Limit", "many")
+		assert.Err(t, binding.Header.Bind(bad, &headers{}))
+	})
+
+	t.Run("nested field", func(t *testing.T) {
+		var got struct {
+			Meta struct{ Id int } `header:"meta"`
+		}
+		assert.NoErr(t, binding.Header.BindValues(map[string][]string{"Meta.Id": {"3"}}, &got))
+		assert.Eq(t, 3, got.Meta.Id)
+	})
+
+	t.Run("not a struct pointer", func(t *testing.T) {
+		assert.Err(t, binding.Header.Bind(req, headers{}))
+		assert.Err(t, binding.Header.Bind(req, nil))
+	})
+}
+
 func testBoundedUserIsOK(is *assert.Assertions, err error, u *User) {
 	is.NoErr(err)
 	is.NotEmpty(u)
