@@ -2,6 +2,7 @@ package core
 
 import (
 	"io"
+	"maps"
 	"net/url"
 	"regexp"
 	"strings"
@@ -88,16 +89,26 @@ func (b *BuildRequestURL) Path(path string) *BuildRequestURL {
 }
 
 // Build url. Keys in withParams that look like "{name}" populate path params;
-// any other key becomes a query string parameter.
+// any other key becomes a query string parameter. These values apply only
+// to this call and leave the configured parameters untouched.
 func (b *BuildRequestURL) Build(withParams ...M) *url.URL {
-	var path = b.path
+	path := b.path
+	queries, params := b.queries, b.params
 
-	if len(withParams) > 0 {
+	if len(withParams) > 0 && len(withParams[0]) > 0 {
+		queries = make(url.Values, len(b.queries))
+		for key, values := range b.queries {
+			// Add may otherwise append into the caller's backing array.
+			queries[key] = values[:len(values):len(values)]
+		}
+		params = make(M, len(b.params))
+		maps.Copy(params, b.params)
+
 		for k, d := range withParams[0] {
 			if strings.IndexByte(k, '{') == -1 && strings.IndexByte(k, '}') == -1 {
-				b.queries.Add(k, goutil.String(d))
+				queries.Add(k, goutil.String(d))
 			} else {
-				b.params[k] = goutil.String(d)
+				params[k] = goutil.String(d)
 			}
 		}
 	}
@@ -108,7 +119,7 @@ func (b *BuildRequestURL) Build(withParams ...M) *url.URL {
 	u.User = b.user
 	u.Host = b.host
 	u.Path = path
-	u.RawQuery = b.queries.Encode()
+	u.RawQuery = queries.Encode()
 
 	ss := varRegex.FindAllString(path, -1)
 
@@ -132,7 +143,7 @@ func (b *BuildRequestURL) Build(withParams ...M) *url.URL {
 	}
 
 	for paramRegex, name := range varParams {
-		path = strings.NewReplacer(paramRegex, goutil.String(b.params[name])).Replace(path)
+		path = strings.NewReplacer(paramRegex, goutil.String(params[name])).Replace(path)
 	}
 
 	u.Path = path
