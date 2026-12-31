@@ -163,6 +163,14 @@ func TestContext_Header(t *testing.T) {
 	assert.Eq(t, "", c.Header("X-Missing"))
 }
 
+func TestContext_Header_KeyIsCaseInsensitive(t *testing.T) {
+	c, _ := newCtx(t, "GET", "/x")
+	c.Req.Header.Set("X-Request-ID", "req-1") // stored as X-Request-Id
+	for _, key := range []string{"X-Request-ID", "X-Request-Id", "x-request-id"} {
+		assert.Eq(t, "req-1", c.Header(key), key)
+	}
+}
+
 func TestContext_Query(t *testing.T) {
 	c, _ := newCtx(t, "GET", "/x?name=alice&empty=")
 	assert.Eq(t, "alice", c.Query("name"))
