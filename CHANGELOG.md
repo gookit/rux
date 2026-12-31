@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- **binding**: `HeaderBinder` passed every request header to the exact-name decoder, so a real request failed on headers without a field (`User-Agent`) and on canonical names such as `X-Request-Id`. Headers are matched to the struct fields case-insensitively and filtered to those with a matching field now, and the header slices are copied
+  ([#201](https://github.com/gookit/rux/pull/201)).
 - **core**: `BuildRequestURL.Build` appended the per-call parameters to the builder's own
   queries/params maps, so a later `Build()` reused the previous call's values. The maps are copied
   per call now
