@@ -131,7 +131,17 @@ func (t *radixTree) insert(path string, route *Route) {
 			if end == -1 {
 				end = len(remaining)
 			}
+			// A param may carry a literal suffix in its segment, e.g.
+			// ":title.html" from "/blog/{title}[.html]". The suffix is
+			// not part of the param name: it becomes a static child of
+			// the param node, so ":title" and ":title.html" share one
+			// param node instead of conflicting.
 			name := remaining[1:end]
+			suffix := ""
+			if dot := strings.IndexByte(name, '.'); dot >= 0 {
+				suffix = name[dot:]
+				name = name[:dot]
+			}
 			if name == "" {
 				panic("rux: empty param name in path " + path)
 			}
@@ -150,7 +160,9 @@ func (t *radixTree) insert(path string, route *Route) {
 			n = n.paramChild
 			// Manually advance past the param segment — the empty prefix
 			// means the next iteration's prefix-match consumes nothing.
-			remaining = remaining[end:]
+			// A literal suffix stays in remaining and is inserted as a
+			// static child of the param node.
+			remaining = suffix + remaining[end:]
 			continue
 
 		case '*':
@@ -318,6 +330,21 @@ func walkNode(n *node, path string, ps *Params) (*Route, bool) {
 		end := strings.IndexByte(rest, '/')
 		if end == -1 {
 			end = len(rest)
+		}
+		// A literal suffix after the param (":title.html") is a static
+		// child of the param node. Try splitting the segment at each
+		// '.' (rightmost first, so the capture stays as long as
+		// possible) and matching the suffix before falling back to
+		// capturing the whole segment.
+		if n.paramChild.staticChildIndex('.') >= 0 {
+			for dot := strings.LastIndexByte(rest[:end], '.'); dot > 0; {
+				ps.append(n.paramChild.paramName, rest[:dot])
+				if r, ok := walkNode(n.paramChild, rest[dot:], ps); ok {
+					return r, true
+				}
+				ps.n = snap
+				dot = strings.LastIndexByte(rest[:dot], '.')
+			}
 		}
 		ps.append(n.paramChild.paramName, rest[:end])
 		if end == len(rest) {
