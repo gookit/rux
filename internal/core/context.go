@@ -115,12 +115,8 @@ func (c *Context) Router() *Router { return c.router }
 func (c *Context) URL() *url.URL { return c.Req.URL }
 
 // Header returns the first request header value for key, or "" if absent.
-func (c *Context) Header(key string) string {
-	if values := c.Req.Header[key]; len(values) > 0 {
-		return values[0]
-	}
-	return ""
-}
+// The key is case-insensitive.
+func (c *Context) Header(key string) string { return c.Req.Header.Get(key) }
 
 // Query returns the URL query value for key. If the key is absent and a
 // default is supplied, the default is returned; otherwise "" is returned.
