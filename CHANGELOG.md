@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- **core**: `Context.Header` looked the key up in the header map directly, so `X-Request-ID` missed the canonical `X-Request-Id` stored by `net/http`. It uses `Header.Get` (case-insensitive) now
+  ([#202](https://github.com/gookit/rux/pull/202)).
 - **binding**: `HeaderBinder` passed every request header to the exact-name decoder, so a real request failed on headers without a field (`User-Agent`) and on canonical names such as `X-Request-Id`. Headers are matched to the struct fields case-insensitively and filtered to those with a matching field now, and the header slices are copied
   ([#201](https://github.com/gookit/rux/pull/201)).
 - **core**: `BuildRequestURL.Build` appended the per-call parameters to the builder's own
